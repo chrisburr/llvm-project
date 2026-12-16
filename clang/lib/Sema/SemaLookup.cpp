@@ -4070,6 +4070,14 @@ void Sema::LookupImportedHiddenFriendRedeclarations(FunctionDecl *NewFD,
   const DeclContext *DC = NewFD->getDeclContext()->getRedeclContext();
   if (!DC->isFileContext() || !getLangOpts().CPlusPlus)
     return;
+  // The friends found here are never templates, so neither a function
+  // template nor a specialization of one can redeclare them. This matters
+  // for implicit instantiations, which get no redeclaration lookup, and for
+  // explicit specializations: a specialization with the friend's signature
+  // must not be merged with it.
+  if (NewFD->getTemplatedKind() != FunctionDecl::TK_NonTemplate &&
+      NewFD->getTemplatedKind() != FunctionDecl::TK_MemberSpecialization)
+    return;
   bool Added = false;
   for (const ParmVarDecl *P : NewFD->parameters()) {
     QualType T = P->getType().getNonReferenceType();
